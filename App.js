@@ -1,6 +1,6 @@
 import React from 'react';
-import EcranTaches from './components/EcranTaches';
+import TasksScreen from './components/TasksScreen';
 
 export default function App() {
-  return <EcranTaches />;
+  return <TasksScreen />;
 }
