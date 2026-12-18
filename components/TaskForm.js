@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { View, Text, TextInput, Button, StyleSheet } from 'react-native';
 
-export default function TaskForm({ onAdd }) {
+function TaskForm({ onAdd }) {
+  console.log('Rendering TaskForm');
   const [title, setTitle] = useState('');
   const isTitleValid = title.trim().length >= 3;
 
-  const submit = () => {
+  const handleSubmit = () => {
     if (!isTitleValid) return;
     onAdd(title.trim());
     setTitle('');
@@ -17,14 +18,16 @@ export default function TaskForm({ onAdd }) {
         style={styles.input}
         value={title}
         onChangeText={setTitle}
-        placeholder="New task (3 characters minimum)"
-        onSubmitEditing={submit}
+        placeholder="New task (min 3 characters)"
+        onSubmitEditing={handleSubmit}
       />
-      <Button title="Add" onPress={submit} disabled={!isTitleValid} />
+      <Button title="Add" onPress={handleSubmit} disabled={!isTitleValid} />
       <Text style={styles.preview}>Preview: {title || '(empty)'}</Text>
     </View>
   );
 }
+
+export default memo(TaskForm);
 
 const styles = StyleSheet.create({
   box: { gap: 8, marginBottom: 12 },

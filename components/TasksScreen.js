@@ -1,47 +1,54 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, ActivityIndicator, StyleSheet } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, Text, FlatList, ActivityIndicator, Button, StyleSheet } from 'react-native';
 import TaskForm from './TaskForm';
 import TaskItem from './TaskItem';
 import Timer from './Timer';
 import ThemeButton from './ThemeButton';
+import RemainingBadge from './RemainingBadge';
 import { useTheme } from '../context/ThemeContext';
+import { useTasksStore } from '../store/useTasksStore';
 
 export default function TasksScreen() {
   const { theme } = useTheme();
-  const [tasks, setTasks] = useState([]);
+  const tasks = useTasksStore((s) => s.tasks);
+  const loadTasks = useTasksStore((s) => s.loadTasks);
+  const addTask = useTasksStore((s) => s.addTask);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setTasks([
-        { id: '1', title: 'Review the React Hooks lesson', done: false },
-        { id: '2', title: 'Complete Lab 7', done: true },
+      loadTasks([
+        { id: '1', title: 'Review hooks lecture', done: false },
+        { id: '2', title: 'Finish TP3', done: true },
       ]);
       setLoading(false);
     }, 1500);
+
     return () => clearTimeout(timer);
-  }, []);
+  }, [loadTasks]);
 
-  const remaining = tasks.filter(t => !t.done).length;
+  const displayedTasks = useMemo(() => {
+    console.log('Computing filtered list');
+    if (filter === 'active') return tasks.filter((t) => !t.done);
+    if (filter === 'done') return tasks.filter((t) => t.done);
+    return tasks;
+  }, [tasks, filter]);
 
-  useEffect(() => {
-    console.log(`${remaining} task(s) remaining`);
-  }, [remaining]);
+  const stats = useMemo(() => {
+    console.log('Computing stats');
+    const doneCount = tasks.filter((t) => t.done).length;
+    const percentage = tasks.length === 0 ? 0 : Math.round((doneCount * 100) / tasks.length);
+    return { total: tasks.length, doneCount, percentage };
+  }, [tasks]);
 
-  const addTask = (title) => {
-    const newTask = { id: Date.now().toString(), title, done: false };
-    setTasks(list => [newTask, ...list]);
-  };
-
-  const toggleTask = (id) => {
-    setTasks(list =>
-      list.map(t => (t.id === id ? { ...t, done: !t.done } : t))
-    );
-  };
-
-  const deleteTask = (id) => {
-    setTasks(list => list.filter(t => t.id !== id));
-  };
+  const addAndShow = useCallback(
+    (title) => {
+      addTask(title);
+      setFilter('all');
+    },
+    [addTask]
+  );
 
   if (loading) {
     return (
@@ -54,17 +61,38 @@ export default function TasksScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <Text style={[styles.title, { color: theme.text }]}>Focus: {remaining} to do</Text>
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: theme.text }]}>Focus</Text>
+        <RemainingBadge />
+      </View>
       <ThemeButton />
       <Timer />
-      <TaskForm onAdd={addTask} />
+      <TaskForm onAdd={addAndShow} />
+      <View style={styles.filters}>
+        <Button
+          title="All"
+          onPress={() => setFilter('all')}
+          color={filter === 'all' ? '#1565c0' : '#9e9e9e'}
+        />
+        <Button
+          title="Active"
+          onPress={() => setFilter('active')}
+          color={filter === 'active' ? '#1565c0' : '#9e9e9e'}
+        />
+        <Button
+          title="Done"
+          onPress={() => setFilter('done')}
+          color={filter === 'done' ? '#1565c0' : '#9e9e9e'}
+        />
+      </View>
+      <Text style={[styles.stats, { color: theme.text }]}>
+        {stats.doneCount}/{stats.total} completed ({stats.percentage}%)
+      </Text>
       <FlatList
-        data={tasks}
+        data={displayedTasks}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <TaskItem task={item} onToggle={toggleTask} onDelete={deleteTask} />
-        )}
-        ListEmptyComponent={<Text style={styles.empty}>No tasks yet.</Text>}
+        renderItem={({ item }) => <TaskItem task={item} />}
+        ListEmptyComponent={<Text style={styles.empty}>No tasks to display.</Text>}
       />
     </View>
   );
@@ -73,6 +101,14 @@ export default function TasksScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, paddingTop: 60, paddingHorizontal: 16 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 12 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  title: { fontSize: 24, fontWeight: 'bold' },
+  filters: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  stats: { marginBottom: 8 },
   empty: { color: '#999999', textAlign: 'center', marginTop: 20 },
 });

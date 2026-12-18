@@ -1,18 +1,21 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useTasksStore } from '../store/useTasksStore';
 
-export default function TaskItem({ task, onToggle, onDelete }) {
+export default function TaskItem({ task }) {
   const { theme } = useTheme();
+  const toggleTask = useTasksStore((s) => s.toggleTask);
+  const deleteTask = useTasksStore((s) => s.deleteTask);
 
   return (
     <View style={styles.row}>
-      <Pressable style={styles.area} onPress={() => onToggle(task.id)}>
+      <Pressable style={styles.area} onPress={() => toggleTask(task.id)}>
         <Text style={[styles.text, { color: theme.text }, task.done && styles.done]}>
           {task.done ? '[x] ' : '[ ] '}{task.title}
         </Text>
       </Pressable>
-      <Pressable onPress={() => onDelete(task.id)}>
+      <Pressable onPress={() => deleteTask(task.id)}>
         <Text style={styles.deleteText}>Delete</Text>
       </Pressable>
     </View>
